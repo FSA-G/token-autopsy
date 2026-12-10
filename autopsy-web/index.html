@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Autopsy · Long-tail Solana risk report</title>
+<meta name="description" content="Forensic risk report for long-tail Solana tokens. Data by CoinGecko API.">
+<style>
+/* Simple glass theme. No web fonts, no images, no JS animation: stays light. */
+:root{
+  --brand:#8DC63F; --brand-ink:#356A10; --ink:#0F1A12; --muted:#46564A;
+  --glass:rgba(255,255,255,.62); --glass-line:rgba(255,255,255,.75); --shadow:0 8px 24px rgba(31,64,20,.10);
+  --bg1:#E6F5D6; --bg2:#F6FAF1; --bg3:#DCEFE8;
+  --danger-bg:#FDE3E3; --danger-ink:#8F1C1C; --caution-bg:#FFF0D2; --caution-ink:#7A4A00;
+  --clear-bg:#E2F3D2; --clear-ink:#2C620C; --filtered-bg:#ECEEEC; --filtered-ink:#454B46;
+  --radius:16px; --blur:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --brand-ink:#A8DA6A; --ink:#EAF2E6; --muted:#A9B8AC;
+    --glass:rgba(22,30,24,.62); --glass-line:rgba(255,255,255,.10); --shadow:0 8px 24px rgba(0,0,0,.35);
+    --bg1:#0E1A10; --bg2:#0B120D; --bg3:#102018;
+    --danger-bg:#3A1616; --danger-ink:#FFB4B4; --caution-bg:#3A2A0C; --caution-ink:#FFD58A;
+    --clear-bg:#1C3311; --clear-ink:#B9E58A; --filtered-bg:#262A27; --filtered-ink:#C9CEC9;
+  }
+}
+/* Typography: system fonts only (0 KB download). Segoe UI Variable / SF Pro / Roboto are all built for long screen reading.
+   Rules: body 16px / 1.6 regular; headings and figures heavy (700-800) so they read at a glance;
+   tabular numbers so columns of $ figures line up; highlight = soft green marker on 1-2 key phrases only;
+   italic only for secondary notes (source, method); monospace only for addresses. */
+:root{--sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --monof:ui-monospace,"Cascadia Mono",Consolas,"Roboto Mono",Menlo,monospace;
+  --mark:rgba(141,198,63,.42); --pos:#2C620C; --neg:#A12121}
+@media (prefers-color-scheme:dark){:root{--mark:rgba(141,198,63,.32); --pos:#B9E58A; --neg:#FFB4B4}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;font-variant-numeric:tabular-nums;
+  background:radial-gradient(40rem 28rem at 8% -6%,rgba(141,198,63,.35),transparent 60%),
+             radial-gradient(36rem 26rem at 105% 10%,rgba(80,170,140,.22),transparent 60%),
+             linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-attachment:fixed}
+.wrap{max-width:760px;margin:0 auto;padding:1.25rem 1rem 3rem}
+.glass{background:var(--glass);border:1px solid var(--glass-line);border-radius:var(--radius);box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--bg2)}}
+@media (prefers-reduced-transparency:reduce){.glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg2)}}
+header.glass{display:flex;align-items:center;gap:.75rem;padding:.9rem 1.1rem}
+.logo{flex:none;width:36px;height:36px}
+h1{margin:0;font:800 1.4rem/1.15 var(--display);letter-spacing:-.015em}
+.tag{margin:.1rem 0 0;color:var(--muted);font-size:.9rem}
+.tag strong{color:var(--ink);font-weight:700}
+mark{background:linear-gradient(transparent 55%,var(--mark) 55%);color:inherit;padding:0 .1em}
+strong,b{font-weight:700}
+em,.note{font-style:italic}
+.card{padding:1.1rem 1.2rem;margin-top:1rem}
+form{display:flex;gap:.5rem;flex-wrap:wrap}
+label.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+input{flex:1 1 18rem;min-height:44px;padding:.6rem .8rem;border-radius:12px;border:1px solid rgba(53,106,16,.25);
+  background:rgba(255,255,255,.85);color:#0F1A12;font:inherit;font-family:var(--monof);font-size:.88rem}
+input::placeholder{color:#5B6B5F;opacity:1}
+@media (prefers-color-scheme:dark){input{background:rgba(8,14,10,.72);color:var(--ink);border-color:rgba(168,218,106,.30)} input::placeholder{color:#8FA093}}
+button{min-height:44px;padding:.6rem 1.2rem;border:0;border-radius:12px;background:var(--brand);color:#0F1A12;font:inherit;font-weight:800;letter-spacing:.01em;cursor:pointer}
+button:hover{filter:brightness(1.05)} button:active{filter:brightness(.95)}
+:focus-visible{outline:3px solid var(--brand-ink);outline-offset:2px}
+.hint{margin:.5rem 0 0;color:var(--muted);font-size:.85rem}
+.err{color:var(--danger-ink)}
+h2,h3{margin:.1rem 0 .6rem;font-family:var(--display);font-weight:750;letter-spacing:-.01em;line-height:1.25}
+h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--brand-ink)}
+h2{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-size:1.3rem;font-weight:800}
+.band{font-weight:800;font-size:.85rem;padding:.22rem .7rem;border-radius:999px;letter-spacing:.05em}
+.conf{margin:.2rem 0 .3rem;color:var(--muted)} .conf b{color:var(--ink)}
+li::marker{color:var(--brand-ink)}
+.danger{background:var(--danger-bg);color:var(--danger-ink)}.caution{background:var(--caution-bg);color:var(--caution-ink)}
+.clear{background:var(--clear-bg);color:var(--clear-ink)}.filtered{background:var(--filtered-bg);color:var(--filtered-ink)}
+ul{margin:.3rem 0 .6rem;padding-left:1.15rem} li{margin:.15rem 0}
+.mono{font-family:var(--monof);font-size:.82rem;word-break:break-all;color:var(--muted)}
+.src{font-size:.8rem;font-style:italic;color:var(--muted);word-break:break-word}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.6rem;margin:.4rem 0 .8rem}
+.stat{padding:.6rem .75rem;border-radius:12px;background:rgba(141,198,63,.12)}
+.stat b{display:block;font:800 1.3rem/1.2 var(--display);letter-spacing:-.01em}
+.stat span{display:block;margin-top:.15rem;font-size:.74rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;line-height:1.35}
+.stat .pos{color:var(--pos)} .stat .neg{color:var(--neg)}
+.attr{font-size:.82rem;color:var(--muted)} .attr a{color:var(--brand-ink);font-weight:700}
+a{color:var(--brand-ink)}
+footer{margin-top:1.2rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="glass">
+  <svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#8DC63F"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#0F1A12" stroke-width="2.6"/><path d="M21.5 21.5 28 28" stroke="#0F1A12" stroke-width="2.8" stroke-linecap="round"/><path d="M12.5 16h2l1.2-2.6 1.8 5 1.2-2.4h1.8" fill="none" stroke="#0F1A12" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <div>
+    <h1>Token Autopsy</h1>
+    <p class="tag"><strong>Know what you're buying.</strong> Forensic risk report for long-tail Solana tokens.</p>
+  </div>
+</header>
+
+<section class="glass card">
+  <form id="f">
+    <label class="sr" for="addr">Solana token address</label>
+    <input id="addr" placeholder="Paste a Solana token address" autocomplete="off" spellcheck="false" value="Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump">
+    <button>Run autopsy</button>
+  </form>
+  <p class="hint">Score is always a <strong>range with reasons</strong>. <mark>"Unknown" is never treated as safe.</mark></p>
+  <div id="out" aria-live="polite"></div>
+</section>
+
+<section id="watch" class="glass card"></section>
+<section id="wallet" class="glass card"></section>
+
+<footer>
+  <p class="attr">Data by <a href="https://www.coingecko.com/en/api" rel="noopener" target="_blank">CoinGecko API</a>. <span class="note">Fields marked beta can shift. Holder method: top-10 minus LP-labelled holders (derived, not the raw CoinGecko field).</span></p>
+</footer>
+</div>
+<script src="app.js?v=20261210i"></script>
+</body>
+</html>

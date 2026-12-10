@@ -1,0 +1,51 @@
+{
+    "data":  {
+                 "address":  "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
+                 "network":  "solana",
+                 "name":  "Pippin",
+                 "symbol":  "pippin",
+                 "decimals":  6,
+                 "authorities":  {
+                                     "mint_authority":  false,
+                                     "freeze_authority":  false,
+                                     "mint_authority_state":  "off",
+                                     "freeze_authority_state":  "off"
+                                 },
+                 "beta":  {
+                              "is_honeypot":  "unknown",
+                              "gt_score":  60.295824675324674
+                          },
+                 "holders":  {
+                                 "top10TotalPercent":  69.66,
+                                 "top10NonLpPercent":  58.29,
+                                 "count":  10,
+                                 "beta":  true
+                             },
+                 "pools":  {
+                               "count":  20
+                           },
+                 "liquidity":  {
+                                   "usd":  2354081.16,
+                                   "pool_id":  "solana_8WwcNqdZjCY5Pt7AkhupAFknV2txca9sq6YBkGzLbvdt"
+                               },
+                 "price_usd":  null
+             },
+    "verdict":  {
+                    "band":  "caution",
+                    "range":  [
+                                  30,
+                                  50
+                              ],
+                    "reasons":  [
+                                    "Honeypot status unknown - treated as caution, not as safe.",
+                                    "Top-10 non-LP holders control 58.3% (holders data is beta - could shift).",
+                                    "Top pool reserve ~$2,354,081."
+                                ],
+                    "confidence":  "medium"
+                },
+    "meta":  {
+                 "from_cache":  true,
+                 "contract_version":  "v1",
+                 "fetched_at":  "2026-12-08T12:39:26.547Z"
+             }
+}

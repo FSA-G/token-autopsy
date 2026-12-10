@@ -1,0 +1,16 @@
+{
+  "name": "longtail-shared-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared CoinGecko proxy + risk engine for Long Tail hackathon entries (Seeker app + Token Autopsy). One key, one egress, two clients.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "selftest": "node src/selftest.js"
+  },
+  "dependencies": {}
+}
