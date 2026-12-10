@@ -86,7 +86,8 @@ Token Autopsy is a **read-only analysis tool for Solana mainnet**:
 What it does **not** do: Token Autopsy does not connect to a wallet, does not ask
 for any signature, and never moves funds. You only paste public addresses.
 Wallet connect and signing (Mobile Wallet Adapter) live in our separate mobile
-entry, ScanFirst, which uses the same proxy and the same verdict rules.
+entry, [ScanFirst](https://github.com/FSA-G/scanfirst), which uses the same
+proxy and the same verdict rules.
 
 ## How the score works
 
@@ -256,3 +257,8 @@ All market and on-chain data: **Data by CoinGecko API**, shown under every
 data view in the app. Every number quoted in this README has a saved receipt
 (endpoint, fetch time and the response the page used) in
 `autopsy-web/receipts/`.
+
+## License
+
+Apache License 2.0, the same license as our ScanFirst entry. See [LICENSE](LICENSE).
+CoinGecko data shown by the app stays subject to CoinGecko's API terms.
