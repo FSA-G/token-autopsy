@@ -85,7 +85,8 @@ async function cgFetch(pathname) {
       headers: { "x-cg-pro-api-key": COINGECKO_API_KEY, accept: "application/json" },
       signal: controller.signal,
     });
-    recordUpstream(res.ok);
+    // 400/404/422 mean "bad or unknown address", not an outage: they must not open the breaker.
+    recordUpstream(res.ok || [400, 404, 422].includes(res.status));
     if (!res.ok) return { ok: false, status: res.status };
     return { ok: true, status: 200, body: await res.json() };
   } catch (e) {
@@ -350,7 +351,13 @@ const ASSETLINKS = [{
 }];
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+  // A malformed path (e.g. "//") makes new URL() throw; answer 400 instead of crashing.
+  let url;
+  try {
+    url = new URL(req.url, "http://localhost");
+  } catch {
+    return send(res, 400, { error: "bad_request" });
+  }
 
   // Liveness - no auth, reveals nothing.
   if (url.pathname === "/healthz") {
