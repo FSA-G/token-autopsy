@@ -3,6 +3,7 @@
 **Know what you're buying.** A forensic risk report for long-tail Solana tokens.
 
 - Live app: https://lt.43-163-8-208.sslip.io/autopsy/
+- Demo video (0:52): https://x.com/fsagonx/status/2131765957517549894
 - Recording mode (frozen demo numbers): https://lt.43-163-8-208.sslip.io/autopsy/?frozen=1
 - Track: Analytics (CoinGecko long-tail on-chain data)
 
