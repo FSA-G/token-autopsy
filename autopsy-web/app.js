@@ -1,5 +1,5 @@
 // Token Autopsy web client. Calls the shared team proxy only, never CoinGecko directly.
-// No CoinGecko key in this file. All API/localStorage text is rendered via textContent (anti-XSS, QA-03).
+// No CoinGecko key in this file. All API/localStorage text is rendered via textContent (anti-XSS).
 // Default: same origin as the page (serve autopsy-web/ next to the proxy, e.g. at /autopsy/).
 // Override from the browser console:
 // localStorage.setItem("autopsy_proxy", "http://127.0.0.1:8787")
@@ -8,7 +8,7 @@ const PROXY = localStorage.getItem("autopsy_proxy") || "";
 // localStorage.setItem("autopsy_client_token", "<one of your CLIENT_TOKENS>")
 const CLIENT_TOKEN = localStorage.getItem("autopsy_client_token") || "";
 
-// Demo wallet set by lead (passed GOD audit): public, active.
+// Demo wallet: a public, active Solana address.
 const DEMO_WALLET = "4cV4JriETMfM9g68Kd6ZBsWEP8N7V9nz9h3MHC4v9u3N";
 const ATTR = "Data by CoinGecko API";
 
@@ -24,7 +24,7 @@ function fmtUSD(v) {
   return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// QA-07: client-side base58 check before calling the server.
+// Client-side base58 check before calling the server.
 const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function isSolanaAddress(a) { return B58.test(a); }
 

@@ -109,7 +109,7 @@ function cacheSet(key, body) {
   if (cache.size > 500) cache.delete(cache.keys().next().value);
 }
 
-// ---------- receipt persistence (GOD's audit rule #1) ----------
+// ---------- receipt persistence ----------
 // Every upstream call that feeds a verdict is appended to receipts/ as JSON lines.
 
 const RECEIPTS_DIR = path.join(process.cwd(), "receipts");
@@ -142,7 +142,7 @@ async function scanToken(network, address) {
   const authorities = extractAuthorities(a);
   const beta = extractBetaFlags(a);
 
-  // NSFW filter (audit rule #5): scan still returns a verdict, but the payload is
+  // NSFW filter: scan still returns a verdict, but the payload is
   // marked so no client may surface it in a public feed.
   if (beta.is_nsfw) {
     return {
@@ -186,7 +186,7 @@ async function scanToken(network, address) {
     if (best !== null) liquidity = { usd: Math.round(best * 100) / 100, pool_id: items[0]?.id || null };
   }
 
-  // Top traders (beta) - additive evidence for wash-trading context (approved by Kang Mus).
+  // Top traders (beta) - additive evidence for wash-trading context.
   // Evidence only: it does NOT change the verdict, so v1 scoring stays frozen.
   let topTraders = null;
   const tradersKey = `/onchain/networks/${network}/tokens/${address}/top_traders?traders=10`;

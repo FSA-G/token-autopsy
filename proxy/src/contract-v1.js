@@ -8,13 +8,13 @@
 // Rules:  additive-only evolution. Fields may be added, never renamed or removed.
 //         Clients code against this contract; the two entries never break each other.
 //
-// Security invariants (audit gate):
+// Security invariants:
 //   - The CoinGecko API key lives ONLY in server env. It is never sent to a client.
-//   - Every response is a timestamped snapshot (GOD's audit rule #1/#6).
-//   - Beta fields (gt_score, holders) produce a RANGE + reasons, never a single score (rule #2).
-//   - "unknown" honeypot status never improves a verdict (rule #3).
-//   - mint_authority / freeze_authority are the STRINGS "yes"/"no" - compared literally (rule #4).
-//   - is_nsfw=true tokens are filtered out of any public feed surface (rule #5).
+//   - Every response is a timestamped snapshot.
+//   - Beta fields (gt_score, holders) produce a RANGE + reasons, never a single score.
+//   - "unknown" honeypot status never improves a verdict.
+//   - mint_authority / freeze_authority are the STRINGS "yes"/"no" - compared literally.
+//   - is_nsfw=true tokens are filtered out of any public feed surface.
 
 export const CONTRACT_VERSION = "v1";
 export const DEFAULT_NETWORK = "solana";
@@ -36,7 +36,7 @@ function num(v) {
 // ---------- field extractors (CoinGecko token info attributes) ----------
 
 function triState(v) {
-  // CoinGecko returns the STRINGS "yes"/"no", sometimes null. null/other = unknown (F-02).
+  // CoinGecko returns the STRINGS "yes"/"no", sometimes null. null/other = unknown.
   if (v === "yes") return "live";
   if (v === "no") return "off";
   return "unknown";
@@ -44,8 +44,8 @@ function triState(v) {
 
 function extractAuthorities(a = {}) {
   // NOTE: values are the strings "yes"/"no" (sometimes null). "no" is truthy in JS -
-  // compare literally, never truthy-check. (Audit rule #4.)
-  // F-02: null/unknown is reported as unknown, never as "off".
+  // compare literally, never truthy-check.
+  // null/unknown is reported as unknown, never as "off".
   return {
     mint_authority: a.mint_authority === "yes",
     freeze_authority: a.freeze_authority === "yes",
@@ -72,7 +72,7 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
   let danger = 0; // 0-100 scale midpoint accumulator
   let confidence = "high"; // high = non-beta primitives only
 
-  let unknownCaution = false; // F-01: any unknown evidence caps the best band at caution
+  let unknownCaution = false; // any unknown evidence caps the best band at caution
   if (authorities.mint_authority) {
     danger += 30;
     reasons.push("Mint authority is live: supply can still be inflated.");
@@ -99,7 +99,7 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
     confidence = "medium";
   }
 
-  // Holder concentration (BETA field -> range + explicit caveat, audit rule #2)
+  // Holder concentration (BETA field -> range + explicit caveat)
   if (holders && Number.isFinite(holders.top10NonLpPercent)) {
     const pct = holders.top10NonLpPercent;
     if (pct >= 50) {
@@ -131,7 +131,7 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
   }
 
   danger = Math.max(0, Math.min(100, danger));
-  if (unknownCaution && danger < 30) danger = 30; // F-01: unknown never exits as "clear"
+  if (unknownCaution && danger < 30) danger = 30; // unknown never exits as "clear"
   const band = danger >= 60 ? "danger" : danger >= 30 ? "caution" : "clear";
   const range =
     band === "danger" ? [Math.max(50, danger - 10), Math.min(100, danger + 10)]
@@ -146,7 +146,7 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
   };
 }
 
-// ---------- snapshot builder (GOD's audit rule #6) ----------
+// ---------- snapshot builder ----------
 
 export function snapshot({ data, verdict, meta = {} }) {
   return {

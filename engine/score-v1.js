@@ -58,7 +58,7 @@ function scoreToken(input) {
 
   score = Math.max(0, Math.min(100, score));
   const honeypotUnknown = input.isHoneypot === "unknown" || input.isHoneypot == null;
-  if (honeypotUnknown && score < 40) score = 40; // F-01: unknown can never come out as "low risk"
+  if (honeypotUnknown && score < 40) score = 40; // unknown can never come out as "low risk"
   const spread = betaNotes.length ? 7 : 3;
   return {
     filtered: false,
