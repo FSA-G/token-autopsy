@@ -19,7 +19,7 @@ const {
   SNAPSHOT_CACHE_MS = "300000",
 } = loadEnv();
 
-import { CONTRACT_VERSION, buildVerdict, snapshot, extractAuthorities, extractBetaFlags, num, nowIso } from "./contract-v1.js";
+import { CONTRACT_VERSION, buildVerdict, snapshot, extractAuthorities, extractBetaFlags, num, nowIso, isIssuerStablecoin, pickTopPool } from "./contract-v1.js";
 
 // ---------- env ----------
 
@@ -183,8 +183,8 @@ async function scanToken(network, address) {
   if (poolsResp.ok) {
     const items = Array.isArray(poolsResp.body?.data) ? poolsResp.body.data : (poolsResp.body?.data?.items || []);
     pools = { count: items.length };
-    const best = num(items[0]?.attributes?.reserve_in_usd);
-    if (best !== null) liquidity = { usd: Math.round(best * 100) / 100, pool_id: items[0]?.id || null };
+    const top = pickTopPool(items);
+    if (top) liquidity = { usd: Math.round(num(top.attributes.reserve_in_usd) * 100) / 100, pool_id: top.id || null };
   }
 
   // Top traders (beta) - additive evidence for wash-trading context.
@@ -213,7 +213,7 @@ async function scanToken(network, address) {
     topTraders = { count: list.length, high_frequency_count: highFrequency, high_frequency_rule: ">=1000 trades on this token", top: rows, beta: true };
   }
 
-  const verdict = buildVerdict({ authorities, beta, holders, pools, liquidity });
+  const verdict = buildVerdict({ authorities, beta, holders, pools, liquidity, issuerStablecoin: isIssuerStablecoin(network, address) });
 
   return {
     snapshot: snapshot({
@@ -239,7 +239,7 @@ async function scanToken(network, address) {
 
 // ---------- wallet endpoint (Autopsy) ----------
 // GET /v1/wallet/:network/:address -> one snapshot: balances + pnl (lifetime) + trades.
-// trades.rows = 20 newest (spec AUDIT-D2 #3); trades.summary = computed over ALL trades the
+// trades.rows = 20 newest; trades.summary = computed over ALL trades the
 // API returned for its window (fixes A3: never total volume from a 20-row sample).
 
 const TRADE_PAGE_SIZE = 300;
@@ -248,7 +248,7 @@ const TRADE_MAX_PAGES = 3;
 async function scanWallet(network, address) {
   const cacheKey = `wallet:${network}:${address}`;
   const hit = cacheGet(cacheKey);
-  if (hit) return { data: hit.data, sources: hit.sources, fromCache: true };
+  if (hit) return { ...hit, fromCache: true };
 
   const sources = [];
   const call = async (p, label, params) => {
@@ -330,8 +330,9 @@ async function scanWallet(network, address) {
     return { error: s === 404 ? "wallet_not_found" : "upstream_error" };
   }
   const data = { wallet: address, network, balances, pnl, trades };
-  cacheSet(cacheKey, { data, sources });
-  return { data, sources, fromCache: false };
+  const fetchedAt = nowIso(); // kept with the cache entry, so a cached reply shows its real age
+  cacheSet(cacheKey, { data, sources, fetchedAt });
+  return { data, sources, fetchedAt, fromCache: false };
 }
 
 // ---------- HTTP plumbing ----------
@@ -402,11 +403,11 @@ const server = http.createServer(async (req, res) => {
   const w = url.pathname.match(/^\/v1\/wallet\/([a-z0-9-]+)\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
   if (w && req.method === "GET") {
     try {
-      const { data, sources, fromCache, error } = await scanWallet(w[1], w[2]);
+      const { data, sources, fetchedAt, fromCache, error } = await scanWallet(w[1], w[2]);
       if (error) return send(res, error === "wallet_not_found" ? 404 : 502, { error });
       return send(res, 200, {
         data,
-        meta: { contract_version: CONTRACT_VERSION, fetched_at: nowIso(), from_cache: fromCache, source_endpoints: sources, attribution: "Data by CoinGecko API" },
+        meta: { contract_version: CONTRACT_VERSION, fetched_at: fetchedAt, from_cache: fromCache, source_endpoints: sources, attribution: "Data by CoinGecko API" },
       });
     } catch (e) {
       console.error("[wallet]", e);

@@ -1,5 +1,4 @@
 // Engine scoring v1: pure functions, no API key here.
-// Follows the rules in AUDIT-CONTRACT.md.
 // Note: the live verdict shown by Token Autopsy and ScanFirst is computed by
 // buildVerdict() in proxy/src/contract-v1.js. This file keeps the offline
 // reference scorer and the shared safeBuyCap() estimate.
@@ -89,6 +88,6 @@ function safeBuyCap(input) {
   return out;
 }
 
-// Pippin example (live figures from 8 Dec, see AUDIT-CONTRACT):
+// Pippin example (live figures from 8 Dec):
 // top-10 69.55% (beta), mint/freeze "no", honeypot "unknown", GT 62.2.
 if (typeof module !== "undefined") module.exports = { scoreToken, parseAuthority, safeBuyCap };

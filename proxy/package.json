@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared CoinGecko proxy + risk engine for Long Tail hackathon entries (Seeker app + Token Autopsy). One key, one egress, two clients.",
+  "description": "CoinGecko proxy and risk engine for Token Autopsy. Keeps the API key on the server.",
   "engines": {
     "node": ">=20"
   },

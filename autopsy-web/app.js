@@ -197,7 +197,7 @@ async function renderWallet() {
     box.appendChild(el("p", `Trade volume ${fmtUSD(view.trades.volume)} over ${view.trades.window}; ${view.rowsShown} latest rows loaded${view.anom ? `, ${view.anom} flagged anomalous` : ""}.`, "hint"));
   }
   const isLive = view.source === "proxy /v1/wallet";
-  box.appendChild(el("p", `Fetched ${view.fetchedAt} (${view.source}). ${isLive ? "Live figures: they change on every call while the wallet is active." : "Frozen snapshot: figures are fixed and match the saved receipt."}`, "src"));
+  box.appendChild(el("p", `Fetched ${view.fetchedAt} (${view.source}). ${isLive ? "Live figures, cached for up to 5 minutes. They change while the wallet is active." : "Frozen snapshot: figures are fixed and match the saved receipt."}`, "src"));
   box.appendChild(el("p", ATTR + ".", "attr"));
 }
 

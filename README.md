@@ -5,7 +5,7 @@
 - Live app: https://lt.43-163-8-208.sslip.io/autopsy/
 - Demo video (0:52): https://x.com/fsagonx/status/2131765957517549894
 - Recording mode (frozen demo numbers): https://lt.43-163-8-208.sslip.io/autopsy/?frozen=1
-- Track: Analytics (CoinGecko long-tail on-chain data)
+- Track: Analytics, Data & Media
 
 Data by CoinGecko API.
 
@@ -16,7 +16,7 @@ Data by CoinGecko API.
 1. **Token autopsy.** Paste a Solana token address and press *Run autopsy*.
    You get a verdict band (LOW RISK / CAUTION / DANGER), a score **range**
    (never a single number), the reasons behind it, a confidence level, and the
-   source endpoint with the time the data was fetched.
+   time the data was fetched.
 2. **Watchlist.** Every token you scan is saved in this browser only
    (no account, no server-side storage).
 3. **Demo wallet panel.** A public, active Solana wallet
@@ -44,7 +44,7 @@ endpoints**. The browser never calls CoinGecko directly: it calls our small prox
 |---|---|
 | `/onchain/networks/{network}/tokens/{address}/info` | Mint authority, freeze authority, honeypot flag, NSFW flag, name, symbol, decimals, price. These drive the security part of the verdict. |
 | `/onchain/networks/{network}/tokens/{address}/top_holders?holders=10` | Top-10 holder share (beta). We subtract holders labelled LP or locked and score the remaining concentration. |
-| `/onchain/networks/{network}/tokens/{address}/pools` | Number of pools and the top pool's `reserve_in_usd`. No pools or a thin pool adds risk. |
+| `/onchain/networks/{network}/tokens/{address}/pools` | Number of pools and the top pool's `reserve_in_usd`. The top pool is the first one in CoinGecko's order. We skip pools that report $100M or more with under 1% of it traded in 24 hours, because some pair a real token with a fake one. No pools or a thin pool adds risk. |
 | `/onchain/networks/{network}/tokens/{address}/top_traders?traders=10` | Top traders (beta). Returned as evidence only (flags high-frequency traders with 1,000+ trades). It does **not** change the verdict. |
 
 **Demo wallet panel:** `GET /v1/wallet/solana/{address}`
@@ -60,12 +60,15 @@ How the proxy treats the API:
 - **The key stays on the server.** `COINGECKO_API_KEY` is read from server
   environment only and sent as a request header to CoinGecko. It is never sent
   to the browser, written to logs, or stored in this repo.
-- **5-minute cache** per endpoint, a **rate limit** per client, and a **circuit
-  breaker** that pauses upstream calls after repeated failures.
+- **5-minute cache** for the token `/info` call and for the whole wallet result.
+  A response built from cached data carries `meta.from_cache: true`. Holders,
+  pools and traders are fetched on every scan.
+- A **rate limit** per client, and a **circuit breaker** that pauses upstream
+  calls after repeated failures.
 - **Receipts.** Each upstream call is logged with endpoint, parameters, HTTP
   status and fetch time (no key, no response bodies). Every response the page
-  shows carries `source_endpoints`, `fetched_at` and the attribution
-  "Data by CoinGecko API".
+  shows carries `fetched_at` and the attribution "Data by CoinGecko API".
+  Wallet responses also list their `source_endpoints`.
 
 ## How Solana is used
 
@@ -80,15 +83,27 @@ Token Autopsy is a **read-only analysis tool for Solana mainnet**:
 - **On-chain holder distribution.** Top-10 holders of the SPL token, with
   liquidity-pool and locked accounts removed.
 - **Solana DEX liquidity.** The token's pools on Solana DEXes and the USD
-  reserve of the largest pool.
+  reserve of the top pool.
 - **On-chain wallet activity.** The demo panel shows a real public Solana
   wallet: its token balances, lifetime PnL and its recent swaps on Solana DEXes.
 
 What it does **not** do: Token Autopsy does not connect to a wallet, does not ask
 for any signature, and never moves funds. You only paste public addresses.
-Wallet connect and signing (Mobile Wallet Adapter) live in our separate mobile
-entry, [ScanFirst](https://github.com/FSA-G/scanfirst), which uses the same
-proxy and the same verdict rules.
+
+## How this differs from ScanFirst
+
+We also built [ScanFirst](https://github.com/FSA-G/scanfirst), a separate entry in
+the Seeker Mobile Apps track. They are two products for two different jobs:
+
+| | Token Autopsy (this repo) | ScanFirst |
+|---|---|---|
+| What it is | Web risk report | Native Android app |
+| The job | Read the evidence behind a token's risk and look into a public wallet | Check a token, then buy it with guards, on the phone |
+| Wallet | Never connects, read-only | Connects and signs with Mobile Wallet Adapter |
+| Only here | Wallet positions, PnL and trades | Jupiter quote, price impact and sell-back checks, signing and sending |
+
+What they share: the small data proxy in `proxy/` and its scoring rules. Each repo
+carries its own copy, so each one runs on its own.
 
 ## How the score works
 
@@ -106,12 +121,18 @@ the same verdict for the same token. Each signal adds risk points (0–100):
 | Top-10 non-LP holders ≥ 50% (beta) | +30 |
 | Top-10 non-LP holders 30–50% (beta) | +15 |
 | Top pool reserve under $50,000 | +15 |
-| No pools found | +10 |
+| No pools found | +10, and the token can never be LOW RISK |
+| Holder list or pool reserve unavailable | the token can never be LOW RISK |
+
+USDC and USDT are the one exception. Their issuers keep mint and freeze authority
+by design, so for these two exact mint addresses the page still lists both
+authorities but adds no points for them. They can never be LOW RISK.
 
 Bands: under 30 = **LOW RISK** (range 0–30), 30–59 = **CAUTION**,
-60+ = **DANGER**. The range shown is the points total ±10, kept inside
-its band. Confidence is *high* when only on-chain security fields were used
-and *medium* when beta or unknown data was involved.
+60+ = **DANGER**. When something is unknown, the total is raised to at least 30.
+The range shown is the points total ±10, so near a band's edge it can reach into
+the next band (30 points is CAUTION, shown as 20–40). Confidence is *medium* when any
+signal is unknown or when beta holder data added points, and *high* otherwise.
 
 Rules we hold ourselves to:
 

@@ -19,6 +19,25 @@
 export const CONTRACT_VERSION = "v1";
 export const DEFAULT_NETWORK = "solana";
 
+// Issuer-backed stablecoins, matched by exact mint. Their issuers keep mint / freeze authority
+// by design, so it is still shown but not scored as a red flag. They can never be "clear".
+const ISSUER_STABLECOINS = new Set([
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+]);
+export const isIssuerStablecoin = (network, address) => network === "solana" && ISSUER_STABLECOINS.has(address);
+
+// CoinGecko lists pools by activity. Some pair a real token with a fake one and report a reserve
+// in the billions with almost no trading. Skip those and use the first believable pool.
+export function pickTopPool(items) {
+  return items.find((p) => {
+    const reserve = num(p?.attributes?.reserve_in_usd);
+    if (reserve === null) return false;
+    const volume = num(p.attributes.volume_usd?.h24) ?? 0;
+    return reserve < 100_000_000 || volume >= reserve * 0.01;
+  }) || null;
+}
+
 // ---------- helpers ----------
 
 const sure = (v) => typeof v === "string" && v.length > 0;
@@ -67,13 +86,18 @@ function extractBetaFlags(a = {}) {
 // plus clearly-labelled beta evidence. Beta evidence can raise caution, never
 // lower it, and never converts "unknown" into "clear".
 
-export function buildVerdict({ authorities, beta, holders = null, pools = null, liquidity = null }) {
+export function buildVerdict({ authorities, beta, holders = null, pools = null, liquidity = null, issuerStablecoin = false }) {
   const reasons = [];
   let danger = 0; // 0-100 scale midpoint accumulator
-  let confidence = "high"; // high = non-beta primitives only
+  let confidence = "high"; // medium = unknown data, or beta holder data that added points
 
   let unknownCaution = false; // any unknown evidence caps the best band at caution
-  if (authorities.mint_authority) {
+  if (issuerStablecoin) {
+    unknownCaution = true;
+    if (authorities.mint_authority) reasons.push("Mint authority is live: expected for an issuer-backed stablecoin.");
+    if (authorities.freeze_authority) reasons.push("Freeze authority is live: the issuer can freeze tokens, expected for this stablecoin.");
+  }
+  if (authorities.mint_authority && !issuerStablecoin) {
     danger += 30;
     reasons.push("Mint authority is live: supply can still be inflated.");
   } else if (authorities.mint_authority_state === "unknown") {
@@ -81,7 +105,7 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
     reasons.push("Mint authority status unknown - not counted as off.");
     confidence = "medium";
   }
-  if (authorities.freeze_authority) {
+  if (authorities.freeze_authority && !issuerStablecoin) {
     danger += 30;
     reasons.push("Freeze authority is live: your tokens can be frozen.");
   } else if (authorities.freeze_authority_state === "unknown") {
@@ -100,7 +124,7 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
   }
 
   // Holder concentration (BETA field -> range + explicit caveat)
-  if (holders && Number.isFinite(holders.top10NonLpPercent)) {
+  if (holders && holders.count !== 0 && Number.isFinite(holders.top10NonLpPercent)) {
     const pct = holders.top10NonLpPercent;
     if (pct >= 50) {
       danger += 30;
@@ -113,6 +137,10 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
     } else {
       reasons.push(`Top-10 non-LP holders control ${pct.toFixed(1)}% (beta data).`);
     }
+  } else {
+    unknownCaution = true;
+    reasons.push("Top-holder data unavailable - not counted as safe.");
+    confidence = "medium";
   }
 
   // Liquidity context from the pools sample
@@ -127,7 +155,12 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
 
   if (pools && Number.isFinite(pools.count) && pools.count === 0) {
     danger += 10;
+    unknownCaution = true;
     reasons.push("No pools found for this token in the sample.");
+  } else if (!liquidity || !Number.isFinite(liquidity.usd)) {
+    unknownCaution = true;
+    reasons.push("Pool reserve unavailable - not counted as safe.");
+    confidence = "medium";
   }
 
   danger = Math.max(0, Math.min(100, danger));
@@ -142,7 +175,7 @@ export function buildVerdict({ authorities, beta, holders = null, pools = null, 
     band, // "clear" | "caution" | "danger"
     range, // [low, high] score band, never a single number
     reasons, // plain-language evidence lines
-    confidence, // "high" = primitives only; "medium" = beta evidence involved
+    confidence, // "medium" = unknown data, or beta holder data that added points
   };
 }
 
