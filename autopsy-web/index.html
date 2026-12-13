@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Token Autopsy · Long-tail Solana risk report</title>
 <meta name="description" content="Forensic risk report for long-tail Solana tokens. Data by CoinGecko API.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Token Autopsy: know what you're buying">
+<meta property="og:description" content="Who holds it, who already cashed out, and how deep is the pool? Risk reports for long-tail Solana tokens.">
+<meta property="og:image" content="https://lt.43-163-8-208.sslip.io/autopsy/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* Simple glass theme. No web fonts, no images, no JS animation: stays light. */
 :root{
@@ -83,6 +88,18 @@ ul{margin:.3rem 0 .6rem;padding-left:1.15rem} li{margin:.15rem 0}
 .attr{font-size:.82rem;color:var(--muted)} .attr a{color:var(--brand-ink);font-weight:700}
 a{color:var(--brand-ink)}
 footer{margin-top:1.2rem;text-align:center}
+.insight{margin:.9rem 0;padding:.9rem 1rem;border-radius:12px;background:rgba(141,198,63,.12)}
+.insight .lead{margin:.1rem 0 .7rem;font:750 1.1rem/1.35 var(--display);letter-spacing:-.01em}
+.row{margin:.5rem 0} .row div:first-child{display:flex;justify-content:space-between;gap:.75rem;font-size:.88rem}
+.track{display:flex;gap:2px;height:12px;margin-top:.25rem;border-radius:999px;overflow:hidden;background:rgba(120,140,120,.22)}
+.track i{display:block;min-width:3px;height:100%}
+.c1{background:#D9822B}.c2{background:#4F9A2F}.c3{background:#8B988E}
+.legend{display:flex;flex-wrap:wrap;gap:.2rem 1rem;margin:.4rem 0 0;padding:0;list-style:none;font-size:.85rem}
+.legend i{display:inline-block;width:.7rem;height:.7rem;margin-right:.35rem;border-radius:3px}
+.share{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}
+.share button,.share a{display:inline-flex;align-items:center;min-height:44px;padding:.5rem 1rem;border-radius:12px;font-weight:700;text-decoration:none}
+.share button{background:transparent;color:var(--ink);border:1px solid var(--brand-ink)}
+.share a{background:var(--brand);color:#0F1A12}
 </style>
 </head>
 <body>
@@ -112,6 +129,6 @@ footer{margin-top:1.2rem;text-align:center}
   <p class="attr">Data by <a href="https://www.coingecko.com/en/api" rel="noopener" target="_blank">CoinGecko API</a>. <span class="note">Fields marked beta can shift. Holder method: top-10 minus LP-labelled holders (derived, not the raw CoinGecko field).</span></p>
 </footer>
 </div>
-<script src="app.js?v=20261210i"></script>
+<script src="app.js?v=20261214b"></script>
 </body>
 </html>

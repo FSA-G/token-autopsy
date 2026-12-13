@@ -17,20 +17,31 @@ Data by CoinGecko API.
    You get a verdict band (LOW RISK / CAUTION / DANGER), a score **range**
    (never a single number), the reasons behind it, a confidence level, and the
    time the data was fetched.
-2. **Watchlist.** Every token you scan is saved in this browser only
+2. **What this means.** One plain sentence and two small charts under each
+   verdict: how much profit the top traders have already booked compared with what the
+   top pool holds today, and who holds the supply. It is beta data shown as
+   context. It never changes the score. Booked profit can be overstated when a
+   wallet sells tokens it received by transfer instead of buying them.
+3. **Share.** *Copy link* gives a link that opens a fresh scan of that token
+   (`?token=<address>`). *Post on X* opens a draft you can edit. *Save image*
+   makes a picture card in your browser. Nothing is posted for you.
+4. **Watchlist.** Every token you scan is saved in this browser only
    (no account, no server-side storage).
-3. **Demo wallet panel.** A public, active Solana wallet
+5. **Demo wallet panel.** A public, active Solana wallet
    (`4cV4JriETMfM9g68Kd6ZBsWEP8N7V9nz9h3MHC4v9u3N`) shown as a worked example:
    positions, portfolio value, lifetime realized and unrealized PnL, buy/sell
    counts and trade volume.
+
+![What this means: top traders booked $74.0M in profit while the top pool holds $2.2M, with share buttons](docs/screenshots/04-insight-and-share.png)
 
 | Watchlist and demo wallet | Mobile, light mode |
 |---|---|
 | ![Watchlist with Bonk and Pippin, demo wallet panel](docs/screenshots/02-watchlist-and-demo-wallet-dark.png) | ![Mobile layout in light mode](docs/screenshots/03-mobile-light.png) |
 
-Screenshots were taken in recording mode (`?frozen=1`) on 10 Dec 2026. The
-Pippin verdict on screen matches receipt
-`autopsy-web/receipts/scan-pippin-2026-12-10.json`.
+The "What this means" picture is a live scan from 13 Dec 2026 (UTC) and matches
+receipt `autopsy-web/receipts/scan-pippin-2026-12-13.json`. The other screenshots
+were taken in recording mode (`?frozen=1`) on 10 Dec 2026, before that panel was
+added. Their Pippin verdict matches `autopsy-web/receipts/scan-pippin-2026-12-10.json`.
 
 ## How CoinGecko API is used
 
@@ -45,7 +56,7 @@ endpoints**. The browser never calls CoinGecko directly: it calls our small prox
 | `/onchain/networks/{network}/tokens/{address}/info` | Mint authority, freeze authority, honeypot flag, NSFW flag, name, symbol, decimals, price. These drive the security part of the verdict. |
 | `/onchain/networks/{network}/tokens/{address}/top_holders?holders=10` | Top-10 holder share (beta). We subtract holders labelled LP or locked and score the remaining concentration. |
 | `/onchain/networks/{network}/tokens/{address}/pools` | Number of pools and the top pool's `reserve_in_usd`. The top pool is the first one in CoinGecko's order. We skip pools that report $100M or more with under 10% of it traded in 24 hours, because some pair a real token with a fake one. If that skips every pool, we ask again sorted by 24-hour volume. No pools or a thin pool adds risk. |
-| `/onchain/networks/{network}/tokens/{address}/top_traders?traders=10` | Top traders (beta). Returned as evidence only (flags high-frequency traders with 1,000+ trades). It does **not** change the verdict. |
+| `/onchain/networks/{network}/tokens/{address}/top_traders?traders=10` | Top traders (beta). We add up the realized profit of the five most profitable traders and compare it with the top pool. Context only: it does **not** change the verdict. |
 
 **Demo wallet panel:** `GET /v1/wallet/solana/{address}`
 
@@ -199,6 +210,7 @@ CoinGecko Pro API  (pro-api.coingecko.com/api/v3, /onchain/...)
 .env.example            all proxy settings, no real values
 autopsy-web/
   index.html, app.js    the app (static)
+  og.png                preview picture for shared links
   data/wallet-demo.json frozen demo wallet snapshot (recording mode)
   data/fetch-wallet-demo.mjs  refreshes the snapshot through your proxy
   receipts/             saved scan results quoted in this README
