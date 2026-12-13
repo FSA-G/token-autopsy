@@ -67,6 +67,8 @@ for (const gap of [{ holders: null }, { holders: { top10NonLpPercent: 0, count: 
 // --- unit: top pool skips huge reserves with almost no trading ---
 const pool = (id, reserve, vol) => ({ id, attributes: { reserve_in_usd: String(reserve), volume_usd: { h24: String(vol) } } });
 t("fake billion-dollar pool is skipped", pickTopPool([pool("fake", 1.8e9, 500), pool("real", 1.4e7, 2e6)])?.id === "real");
+t("fake pool with 1% daily volume is skipped", pickTopPool([pool("fake", 2.35e8, 2.7e6), pool("real", 1.4e7, 2e6)])?.id === "real");
+t("large pool with real trading is kept", pickTopPool([pool("big", 1.5e8, 4e7)])?.id === "big");
 
 // --- unit: verdict is a range, never a single number ---
 t("verdict range is a 2-array", Array.isArray(vUnknown.range) && vUnknown.range.length === 2);

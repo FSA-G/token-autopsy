@@ -34,7 +34,7 @@ export function pickTopPool(items) {
     const reserve = num(p?.attributes?.reserve_in_usd);
     if (reserve === null) return false;
     const volume = num(p.attributes.volume_usd?.h24) ?? 0;
-    return reserve < 100_000_000 || volume >= reserve * 0.01;
+    return reserve < 100_000_000 || volume >= reserve * 0.1;
   }) || null;
 }
 

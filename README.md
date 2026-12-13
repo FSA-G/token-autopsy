@@ -44,7 +44,7 @@ endpoints**. The browser never calls CoinGecko directly: it calls our small prox
 |---|---|
 | `/onchain/networks/{network}/tokens/{address}/info` | Mint authority, freeze authority, honeypot flag, NSFW flag, name, symbol, decimals, price. These drive the security part of the verdict. |
 | `/onchain/networks/{network}/tokens/{address}/top_holders?holders=10` | Top-10 holder share (beta). We subtract holders labelled LP or locked and score the remaining concentration. |
-| `/onchain/networks/{network}/tokens/{address}/pools` | Number of pools and the top pool's `reserve_in_usd`. The top pool is the first one in CoinGecko's order. We skip pools that report $100M or more with under 1% of it traded in 24 hours, because some pair a real token with a fake one. No pools or a thin pool adds risk. |
+| `/onchain/networks/{network}/tokens/{address}/pools` | Number of pools and the top pool's `reserve_in_usd`. The top pool is the first one in CoinGecko's order. We skip pools that report $100M or more with under 10% of it traded in 24 hours, because some pair a real token with a fake one. If that skips every pool, we ask again sorted by 24-hour volume. No pools or a thin pool adds risk. |
 | `/onchain/networks/{network}/tokens/{address}/top_traders?traders=10` | Top traders (beta). Returned as evidence only (flags high-frequency traders with 1,000+ trades). It does **not** change the verdict. |
 
 **Demo wallet panel:** `GET /v1/wallet/solana/{address}`

@@ -183,7 +183,14 @@ async function scanToken(network, address) {
   if (poolsResp.ok) {
     const items = Array.isArray(poolsResp.body?.data) ? poolsResp.body.data : (poolsResp.body?.data?.items || []);
     pools = { count: items.length };
-    const top = pickTopPool(items);
+    let top = pickTopPool(items);
+    if (!top && items.length) {
+      // Every listed pool was skipped: ask once more, sorted by trading volume only.
+      const byVolumeKey = `${poolsKey}?sort=h24_volume_usd_desc`;
+      const byVolume = await cgFetch(byVolumeKey);
+      writeReceipt({ endpoint: `GET ${byVolumeKey}`, params: { network, address, sort: "h24_volume_usd_desc" }, fetched_at: nowIso(), status: byVolume.status });
+      if (byVolume.ok && Array.isArray(byVolume.body?.data)) top = pickTopPool(byVolume.body.data);
+    }
     if (top) liquidity = { usd: Math.round(num(top.attributes.reserve_in_usd) * 100) / 100, pool_id: top.id || null };
   }
 
